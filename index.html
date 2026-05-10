@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>КБЖУ Трекер PRO</title>
+    <style>
+        :root {
+            --bg-color: #0d0d0d;
+            --surface-color: #1a1a1a;
+            --border-color: #333333;
+            --text-main: #f2f2f2;
+            --text-muted: #808080;
+            --accent: #ffffff;
+            --danger: #ff4444;
+            --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            font-family: var(--font-family);
+            line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
+            padding: 2rem 1rem;
+        }
+
+        .container { max-width: 600px; margin: 0 auto; }
+        h1, h2, h3 { font-weight: 500; letter-spacing: -0.02em; }
+        
+        /* Навигация */
+        .nav-tabs {
+            display: flex;
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        .tab {
+            color: var(--text-muted);
+            cursor: pointer;
+            padding: 0.5rem 0;
+            text-transform: uppercase;
+            font-size: 0.875rem;
+            font-weight: 600;
+            letter-spacing: 0.05em;
+            border-bottom: 2px solid transparent;
+            margin-bottom: -1px;
+            transition: color 0.2s, border-color 0.2s;
+        }
+        
+        .tab.active {
+            color: var(--accent);
+            border-bottom: 2px solid var(--accent);
+        }
+
+        /* Виды (Экраны) */
+        .view { display: none; }
+        .view.active { display: block; }
+
+        .header { text-align: center; margin-bottom: 2rem; }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1rem;
+            margin-bottom: 2rem;
+            text-align: center;
+        }
+
+        .summary-item {
+            background: var(--surface-color);
+            padding: 1rem;
+            border: 1px solid var(--border-color);
+        }
+
+        .summary-value { font-size: 1.5rem; font-weight: 600; margin-bottom: 0.25rem; }
+        .summary-label { font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+
+        .section {
+            margin-bottom: 2rem;
+            background: var(--surface-color);
+            border: 1px solid var(--border-color);
+            padding: 1.5rem;
+        }
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 0.5rem;
+        }
+
+        /* Формы и инпуты */
+        input {
+            background: var(--bg-color);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 0.75rem;
+            font-family: inherit;
+            font-size: 0.875rem;
+            outline: none;
+            transition: border-color 0.2s;
+            width: 100%;
+        }
+        input:focus { border-color: var(--accent); }
+
+        .add-form {
+            display: grid;
+            grid-template-columns: 2fr 1fr auto;
+            gap: 0.5rem;
+            margin-top: 1rem;
+            position: relative;
+        }
+
+        .macros-inputs {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0.5rem;
+            grid-column: 1 / -1;
+            display: none;
+        }
+        .macros-inputs.active { display: grid; }
+
+        button {
+            background: var(--accent);
+            color: var(--bg-color);
+            border: 1px solid var(--accent);
+            padding: 0.75rem 1.5rem;
+            font-weight: 600;
+            cursor: pointer;
+            font-family: inherit;
+            transition: all 0.2s;
+        }
+        button:hover { background: transparent; color: var(--accent); }
+        
+        button.outline { background: transparent; color: var(--accent); border: 1px solid var(--border-color); }
+        button.outline:hover { border-color: var(--accent); }
+        
+        button.danger { background: transparent; color: var(--danger); border: 1px solid transparent; padding: 0.25rem 0.5rem; }
+        button.danger:hover { border-color: var(--danger); }
+
+        /* Списки */
+        .food-list { list-style: none; }
+        .food-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.75rem 0;
+            border-bottom: 1px dashed var(--border-color);
+            font-size: 0.875rem;
+        }
+        .food-item:last-child { border-bottom: none; }
+        .food-item-name { color: var(--text-main); }
+        .food-item-data { color: var(--text-muted); }
+
+        /* Автокомплит */
+        .autocomplete-list {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: var(--surface-color);
+            border: 1px solid var(--border-color);
+            border-top: none;
+            z-index: 10;
+            max-height: 150px;
+            overflow-y: auto;
+            display: none;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+        }
+        .autocomplete-item {
+            padding: 0.75rem;
+            cursor: pointer;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+        }
+        .autocomplete-item:hover { background: var(--border-color); }
+
+        /* База данных (Поисковик) */
+        .search-container { margin-bottom: 1.5rem; }
+        .db-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+        
+        /* Вода */
+        .water-tracker { display: flex; align-items: center; gap: 1rem; }
+        .water-btn { width: 40px; height: 40px; padding: 0; display: flex; align-items: center; justify-content: center; }
+        .water-count { font-size: 1.5rem; font-weight: 600; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <!-- Навигация -->
+    <div class="nav-tabs">
+        <div class="tab active" onclick="switchTab('diary', this)">Дневник</div>
+        <div class="tab" onclick="switchTab('database', this)">База продуктов</div>
+        <div class="tab" onclick="switchTab('week', this)">Неделя</div>
+    </div>
+
+    <!-- ЭКРАН 1: ДНЕВНИК ПИТАНИЯ -->
+    <div id="view-diary" class="view active">
+        <div class="header">
+            <h1 id="current-date-display">СЕГОДНЯ</h1>
+        </div>
+
+        <div class="summary-grid">
+            <div class="summary-item"><div class="summary-value" id="total-k">0</div><div class="summary-label">Ккал</div></div>
+            <div class="summary-item"><div class="summary-value" id="total-b">0</div><div class="summary-label">Белки</div></div>
+            <div class="summary-item"><div class="summary-value" id="total-j">0</div><div class="summary-label">Жиры</div></div>
+            <div class="summary-item"><div class="summary-value" id="total-u">0</div><div class="summary-label">Углеводы</div></div>
+        </div>
+
+        <div class="section">
+            <div class="section-header"><h2>ВОДА</h2></div>
+            <div class="water-tracker">
+                <button class="outline water-btn" onclick="updateWater(-1)">-</button>
+                <div class="water-count"><span id="water-val">0</span> / 2000 мл</div>
+                <button class="outline water-btn" onclick="updateWater(1)">+</button>
+            </div>
+        </div>
+
+        <!-- Генерация блоков приемов пищи через JS -->
+        <div id="meals-container"></div>
+    </div>
+
+    <!-- ЭКРАН 2: БАЗА ПРОДУКТОВ (ПОИСКОВИК) -->
+    <div id="view-database" class="view">
+        <div class="section">
+            <div class="db-header">
+                <h2>ПОИСК И УПРАВЛЕНИЕ</h2>
+                <span id="db-count" class="food-item-data">0 продуктов</span>
+            </div>
+            
+            <div class="search-container">
+                <input type="text" id="db-search" placeholder="Поиск продукта по названию..." oninput="renderDB()">
+            </div>
+
+            <ul class="food-list" id="db-list"></ul>
+        </div>
+
+        <div class="section">
+            <h2>ДОБАВИТЬ В БАЗУ</h2>
+            <p style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 1rem;">КБЖУ указывается на 100 грамм продукта.</p>
+            <div style="display: grid; gap: 0.5rem;">
+                <input type="text" id="new-db-name" placeholder="Название (например: Рис белый вареный)">
+                <div class="macros-inputs active">
+                    <input type="number" id="new-db-k" placeholder="Ккал">
+                    <input type="number" id="new-db-b" placeholder="Белки">
+                    <input type="number" id="new-db-j" placeholder="Жиры">
+                    <input type="number" id="new-db-u" placeholder="Углеводы">
+                </div>
+                <button onclick="addDirectToDB()" style="margin-top: 0.5rem;">Сохранить продукт</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ЭКРАН 3: НЕДЕЛЯ -->
+    <div id="view-week" class="view">
+        <div class="section" style="text-align: center; padding: 4rem 1rem;">
+            <h2>СТАТИСТИКА</h2>
+            <p style="color: var(--text-muted); margin-top: 1rem;">Модуль аналитики находится в разработке.</p>
+        </div>
+    </div>
+</div>
+
+<script>
+    // 1. ИНИЦИАЛИЗАЦИЯ ДАННЫХ
+    let foodDB = JSON.parse(localStorage.getItem('strictDietDB')) || {
+        "Куриная грудка (сырая)": { k: 113, b: 23.6, j: 1.9, u: 0.4 },
+        "Гречка (сухая)": { k: 343, b: 13, j: 3.4, u: 71.5 },
+        "Творог 5%": { k: 121, b: 17, j: 5, u: 1.8 } // Сохраненная точность
+    };
+
+    const todayDate = new Date().toISOString().split('T')[0];
+    document.getElementById('current-date-display').textContent = 
+        new Date().toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' }).toUpperCase();
+
+    let dailyData = JSON.parse(localStorage.getItem(`dietLog_${todayDate}`)) || { water: 0 };
+    
+    // Структура приемов пищи. Безопасное добавление новых категорий для старых пользователей.
+    const mealTypes = [
+        { id: 'breakfast', title: 'ЗАВТРАК' },
+        { id: 'lunch', title: 'ОБЕД' },
+        { id: 'dinner', title: 'УЖИН' },
+        { id: 'snacks', title: 'ПЕРЕКУСЫ' } // Новый отдел
+    ];
+
+    mealTypes.forEach(meal => {
+        if (!dailyData[meal.id]) dailyData[meal.id] = [];
+    });
+
+    // 2. РОУТИНГ (ПЕРЕКЛЮЧЕНИЕ ВКЛАДОК)
+    function switchTab(viewId, tabElement) {
+        document.querySelectorAll('.view').forEach(el => el.classList.remove('active'));
+        document.querySelectorAll('.tab').forEach(el => el.classList.remove('active'));
+        
+        document.getElementById(`view-${viewId}`).classList.add('active');
+        tabElement.classList.add('active');
+
+        if (viewId === 'database') renderDB();
+    }
+
+    // 3. ГЕНЕРАЦИЯ ИНТЕРФЕЙСА ДНЕВНИКА
+    function buildDiaryInterface() {
+        const container = document.getElementById('meals-container');
+        container.innerHTML = '';
+
+        mealTypes.forEach(meal => {
+            container.innerHTML += `
+                <div class="section" id="meal-${meal.id}">
+                    <div class="section-header">
+                        <h2>${meal.title}</h2>
+                        <span class="food-item-data" id="${meal.id}-total">0 ккал</span>
+                    </div>
+                    <ul class="food-list" id="${meal.id}-list"></ul>
+                    <div class="add-form">
+                        <input type="text" placeholder="Поиск продукта..." class="product-input" data-meal="${meal.id}">
+                        <input type="number" placeholder="Вес (г)" class="weight-input" min="1">
+                        <button onclick="addFoodToMeal('${meal.id}')">+</button>
+                        <div class="autocomplete-list" id="autocomplete-${meal.id}"></div>
+                        <div class="macros-inputs" id="macros-${meal.id}">
+                            <input type="number" placeholder="Ккал" class="new-k">
+                            <input type="number" placeholder="Б" class="new-b">
+                            <input type="number" placeholder="Ж" class="new-j">
+                            <input type="number" placeholder="У" class="new-u">
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+        setupAutocomplete();
+        renderDiary();
+    }
+
+    // 4. ЛОГИКА ДНЕВНИКА
+    function renderDiary() {
+        let tk = 0, tb = 0, tj = 0, tu = 0;
+
+        mealTypes.forEach(meal => {
+            const listEl = document.getElementById(`${meal.id}-list`);
+            const totalEl = document.getElementById(`${meal.id}-total`);
+            listEl.innerHTML = '';
+            let mealKcal = 0;
+
+            dailyData[meal.id].forEach((item, index) => {
+                const factor = item.weight / 100;
+                const k = item.k * factor;
+                mealKcal += k;
+                tk += k; tb += item.b * factor; tj += item.j * factor; tu += item.u * factor;
+
+                listEl.innerHTML += `
+                    <li class="food-item">
+                        <div>
+                            <span class="food-item-name">${item.name}</span>
+                            <span class="food-item-data" style="margin-left: 0.5rem;">(${item.weight}г)</span>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 1rem;">
+                            <span class="food-item-data">${k.toFixed(0)} ккал</span>
+                            <button class="danger" onclick="deleteFromMeal('${meal.id}', ${index})">✕</button>
+                        </div>
+                    </li>
+                `;
+            });
+            totalEl.textContent = `${mealKcal.toFixed(0)} ккал`;
+        });
+
+        document.getElementById('total-k').textContent = tk.toFixed(0);
+        document.getElementById('total-b').textContent = tb.toFixed(1);
+        document.getElementById('total-j').textContent = tj.toFixed(1);
+        document.getElementById('total-u').textContent = tu.toFixed(1);
+        document.getElementById('water-val').textContent = dailyData.water;
+        
+        saveData();
+    }
+
+    function addFoodToMeal(mealId) {
+        const section = document.getElementById(`meal-${mealId}`);
+        const nameInput = section.querySelector('.product-input').value.trim();
+        const weightInput = parseFloat(section.querySelector('.weight-input').value);
+
+        if (!nameInput || isNaN(weightInput) || weightInput <= 0) return;
+
+        let macros = foodDB[nameInput];
+
+        if (!macros) {
+            const k = parseFloat(section.querySelector('.new-k').value);
+            const b = parseFloat(section.querySelector('.new-b').value);
+            const j = parseFloat(section.querySelector('.new-j').value);
+            const u = parseFloat(section.querySelector('.new-u').value);
+
+            if (isNaN(k) || isNaN(b) || isNaN(j) || isNaN(u)) {
+                section.querySelector('.macros-inputs').classList.add('active');
+                return;
+            }
+            macros = { k, b, j, u };
+            foodDB[nameInput] = macros; // Автосохранение в базу
+        }
+
+        dailyData[mealId].push({ name: nameInput, weight: weightInput, ...macros });
+        
+        // Сброс полей
+        section.querySelectorAll('input').forEach(i => i.value = '');
+        section.querySelector('.macros-inputs').classList.remove('active');
+        renderDiary();
+    }
+
+    function deleteFromMeal(mealId, index) {
+        dailyData[mealId].splice(index, 1);
+        renderDiary();
+    }
+
+    function updateWater(change) {
+        dailyData.water = Math.max(0, dailyData.water + (change * 250));
+        renderDiary();
+    }
+
+    // 5. ЛОГИКА ПОИСКОВИКА И БАЗЫ ДАННЫХ
+    function renderDB() {
+        const query = document.getElementById('db-search').value.toLowerCase();
+        const listEl = document.getElementById('db-list');
+        listEl.innerHTML = '';
+
+        const keys = Object.keys(foodDB).filter(name => name.toLowerCase().includes(query)).sort();
+        document.getElementById('db-count').textContent = `${keys.length} продуктов`;
+
+        keys.forEach(name => {
+            const m = foodDB[name];
+            listEl.innerHTML += `
+                <li class="food-item">
+                    <span class="food-item-name">${name}</span>
+                    <div style="display: flex; align-items: center; gap: 1rem;">
+                        <span class="food-item-data">${m.k}ккал | Б:${m.b} Ж:${m.j} У:${m.u}</span>
+                        <button class="danger" onclick="deleteFromDB('${name}')">Удалить</button>
+                    </div>
+                </li>
+            `;
+        });
+    }
+
+    function addDirectToDB() {
+        const name = document.getElementById('new-db-name').value.trim();
+        const k = parseFloat(document.getElementById('new-db-k').value);
+        const b = parseFloat(document.getElementById('new-db-b').value);
+        const j = parseFloat(document.getElementById('new-db-j').value);
+        const u = parseFloat(document.getElementById('new-db-u').value);
+
+        if (!name || isNaN(k) || isNaN(b) || isNaN(j) || isNaN(u)) {
+            alert('Заполните все поля корректно.');
+            return;
+        }
+
+        foodDB[name] = { k, b, j, u };
+        saveData();
+        
+        // Очистка
+        ['name', 'k', 'b', 'j', 'u'].forEach(id => document.getElementById(`new-db-${id}`).value = '');
+        renderDB();
+        setupAutocomplete(); // Обновляем списки автокомплита
+    }
+
+    function deleteFromDB(name) {
+        if (confirm(`Удалить "${name}" из базы навсегда?`)) {
+            delete foodDB[name];
+            saveData();
+            renderDB();
+        }
+    }
+
+    // 6. АВТОКОМПЛИТ (УМНЫЙ ПОИСК В ДНЕВНИКЕ)
+    function setupAutocomplete() {
+        document.querySelectorAll('.product-input').forEach(input => {
+            const meal = input.dataset.meal;
+            const list = document.getElementById(`autocomplete-${meal}`);
+            const macros = document.getElementById(`macros-${meal}`);
+
+            // Удаляем старые обработчики во избежание дублирования
+            const newInput = input.cloneNode(true);
+            input.parentNode.replaceChild(newInput, input);
+
+            newInput.addEventListener('input', function() {
+                const val = this.value.toLowerCase();
+                list.innerHTML = '';
+                
+                if (!val) {
+                    list.style.display = 'none';
+                    macros.classList.remove('active');
+                    return;
+                }
+
+                const matches = Object.keys(foodDB).filter(name => name.toLowerCase().includes(val));
+                
+                if (matches.length > 0) {
+                    list.style.display = 'block';
+                    macros.classList.remove('active');
+                    matches.forEach(match => {
+                        const div = document.createElement('div');
+                        div.className = 'autocomplete-item';
+                        div.innerHTML = `<span>${match}</span><span class="food-item-data">${foodDB[match].k} ккал</span>`;
+                        div.onclick = () => {
+                            newInput.value = match;
+                            list.style.display = 'none';
+                        };
+                        list.appendChild(div);
+                    });
+                } else {
+                    list.style.display = 'none';
+                    macros.classList.add('active'); // Показываем ввод КБЖУ для нового продукта
+                }
+            });
+        });
+
+        // Закрытие списка по клику вне его
+        document.addEventListener('click', e => {
+            if (!e.target.classList.contains('product-input')) {
+                document.querySelectorAll('.autocomplete-list').forEach(l => l.style.display = 'none');
+            }
+        });
+    }
+
+    // УТИЛИТЫ
+    function saveData() {
+        localStorage.setItem(`dietLog_${todayDate}`, JSON.stringify(dailyData));
+        localStorage.setItem('strictDietDB', JSON.stringify(foodDB));
+    }
+
+    // СТАРТ ПРИЛОЖЕНИЯ
+    buildDiaryInterface();
+
+</script>
+</body>
+</html>
